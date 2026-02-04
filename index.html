@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypotheses and Measurement</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #202124;
+            --accent-color: #1a73e8;
+            --node-fill: #ffffff;
+            --node-stroke: #5f6368;
+            --line-color: #dadce0;
+            --panel-bg: #ffffff;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Layout */
+        #mindmap-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background-image: radial-gradient(#e1e3e6 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        #info-panel {
+            width: 450px;
+            background: var(--panel-bg);
+            border-left: 1px solid #dadce0;
+            padding: 40px;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.05);
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        /* Typography */
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px;
+            margin-bottom: 0;
+            color: var(--accent-color);
+        }
+
+        h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #202124;
+            border-bottom: 2px solid #f1f3f4;
+            padding-bottom: 15px;
+        }
+
+        .explanation-text {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #3c4043;
+            margin-bottom: 25px;
+        }
+
+        .example-section {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #5f6368;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .example-section p {
+            margin: 0 0 10px 0;
+        }
+        
+        .example-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* D3 Styles */
+        .node circle {
+            fill: var(--node-fill);
+            stroke: var(--node-stroke);
+            stroke-width: 2.5px; /* Thicker stroke for visibility */
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .node circle:hover {
+            stroke: var(--accent-color);
+            fill: #e8f0fe;
+        }
+
+        .node text {
+            font: 14px 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            fill: #3c4043;
+            cursor: pointer;
+            text-shadow: 
+                3px 0px 3px var(--bg-color), 
+                -3px 0px 3px var(--bg-color), 
+                0px 3px 3px var(--bg-color), 
+                0px -3px 3px var(--bg-color); /* Stronger halo for readability */
+        }
+
+        .node text:hover {
+            fill: var(--accent-color);
+        }
+
+        .link {
+            fill: none;
+            stroke: var(--line-color);
+            stroke-width: 2px;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #info-panel { width: 100%; height: 50%; border-left: none; border-top: 1px solid #dadce0; padding: 20px;}
+            #mindmap-container { height: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="mindmap-container">
+        <!-- Title overlay removed as requested -->
+        <svg width="100%" height="100%"></svg>
+    </div>
+
+    <div id="info-panel">
+        <div id="content-display">
+            <h2>Hypotheses</h2>
+            <div class="explanation-text">
+                <p>A hypothesis is a tentative statement about the relationship between two or more variables. It serves as the foundation of scientific research in political science. To be useful, a hypothesis must specify a unit of analysis and be empirically testable.</p>
+            </div>
+            <div class="example-section">
+                <p><strong>Examples:</strong></p>
+                <p>"Countries with higher levels of economic development are more likely to be democracies." Here, we are proposing a relationship between wealth and regime type that can be checked against data.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA STRUCTURE
+        const treeData = {
+            name: "Hypotheses",
+            type: "Root",
+            description: "<p>A hypothesis is a specific, testable prediction about what you expect to happen in your study. It posits a relationship between variables—typically an independent variable (the cause) and a dependent variable (the effect).</p>",
+            example: "<p><strong>Examples:</strong></p><p>If we are studying voting behavior, a hypothesis might be: 'Individuals with higher levels of education are more likely to vote.' This connects the concept of education to the action of voting.</p>",
+            children: [
+                {
+                    name: "1. Testability",
+                    type: "Concept",
+                    description: "<p>Testability is the most critical characteristic of a good hypothesis. It means that the statement must be falsifiable. There must be a logical possibility that evidence could be gathered which would show the hypothesis to be incorrect. If a statement cannot be proven wrong by any imaginable evidence, it is not a scientific hypothesis.</p>",
+                    example: "<p><strong>Examples:</strong></p><p>'Incumbents lose elections when the economy is in recession.' We can look at election data and economic data to test this.</p><p>'Democracy is the divinely ordained form of government.' This is a normative claim based on faith or values, not empirical evidence, and thus cannot be tested scientifically.</p>",
+                    children: [
+                        {
+                            name: "Tautology",
+                            type: "Term",
+                            description: "<p>A tautology is a statement that is true by definition. Because it is logically impossible for a tautology to be false, it cannot be tested. In political science, we must avoid circular reasoning where our independent variable and dependent variable are defined as the same thing.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Suppose we define a 'strong state' as 'a state that wins wars.' If we then hypothesize that 'Strong states win wars,' we have created a tautology. We haven't explained <em>why</em> they win; we have just defined winners as winners.</p><p>'It is raining because water is falling from the sky.' This explains nothing; it simply defines rain.</p>"
+                        },
+                        {
+                            name: "Unit of Analysis",
+                            type: "Term",
+                            description: "<p>The unit of analysis refers to the specific entity—the who or the what—that is being studied. It is the level at which the variables are measured. Identifying the correct unit is crucial for collecting the right data and drawing accurate conclusions.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>If we are studying why <em>nations</em> go to war, the unit of analysis is the <strong>country</strong>. If we are studying why <em>people</em> vote for a specific candidate, the unit of analysis is the <strong>individual</strong>.</p><p>In a school, are you measuring the performance of the <em>students</em> (individual level) or the performance of the <em>classrooms</em> (group level)?</p>"
+                        }
+                    ]
+                },
+                {
+                    name: "2. Cross-Level Analysis",
+                    type: "Concept",
+                    description: "<p>Cross-level analysis occurs when researchers collect data at one level (such as the group level) but seek to make inferences about another level (such as the individual level). This is common in political science when individual data is private (like a secret ballot) but group data is public (like election results by county).</p>",
+                    example: "<p><strong>Examples:</strong></p><p>We often have census data describing a neighborhood's average income and election data describing that neighborhood's vote choice. We then try to figure out how individual rich or poor people voted based on those neighborhood averages.</p>",
+                    children: [
+                        {
+                            name: "Ecological Inference",
+                            type: "Goal",
+                            description: "<p>Ecological inference is the statistical process of using aggregate data (data about groups) to infer the behavior of individuals. While necessary when individual data is unavailable, it is mathematically difficult and prone to error.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>You have data showing that districts with high percentages of African American residents voted heavily for Candidate A. You use this to infer that African American individuals voted for Candidate A.</p>"
+                        },
+                        {
+                            name: "Ecological Fallacy",
+                            type: "Error",
+                            description: "<p>The ecological fallacy is a logical error that occurs when a researcher assumes that relationships observed for groups necessarily hold true for individuals. Just because two variables are correlated at the group level does not mean they are correlated in the same way for the individuals within those groups.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>In the US, wealthier <em>states</em> (like Connecticut or California) often vote for Democrats. It would be an ecological fallacy to conclude from this that wealthy <em>individuals</em> vote for Democrats. In reality, survey data shows that wealthy individuals tend to vote Republican, but they happen to live in states that are culturally liberal.</p>"
+                        }
+                    ]
+                },
+                {
+                    name: "3. Measurement Errors",
+                    type: "Process",
+                    description: "<p>Measurement is the process of assigning numbers or values to concepts. No measurement is perfect; errors always creep in. Understanding the source of these errors—whether they are systematic or random—is essential for evaluating the validity of research.</p>",
+                    example: "<p><strong>Examples:</strong></p><p>If you use a wooden ruler to measure height, the ruler might be warped (bias) or your hand might shake (random error).</p>",
+                    children: [
+                        {
+                            name: "Operational Definition",
+                            type: "Definition",
+                            description: "<p>An operational definition is the specific set of rules or procedures used to measure a theoretical concept. It translates the abstract idea into a concrete data point.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>The concept is 'Political Freedom.' The operational definition might be 'The Freedom House score,' which assigns points based on a checklist of civil liberties.</p><p>The concept is 'Baking Success.' The operational definition might be 'The cake rises to at least 3 inches height.'</p>"
+                        },
+                        {
+                            name: "Measurement Bias",
+                            type: "Error Type",
+                            description: "<p>Measurement bias, or systematic error, occurs when a measure consistently overestimates or underestimates the true value. This is dangerous because it leads to false conclusions that look reliable because the error is consistent.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>A bathroom scale that is calibrated incorrectly and always adds 5 pounds to your weight. Every time you step on it, the result is wrong in the exact same way.</p>"
+                        },
+                        {
+                            name: "Random Measurement Error",
+                            type: "Error Type",
+                            description: "<p>Random measurement error is haphazard and unpredictable distortion in the measurement process. It adds 'noise' to the data but does not systematically push the results in one direction. With enough data, random errors often cancel each other out.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>A survey respondent accidentally clicking the wrong box because they were distracted, or a gust of wind shaking a scale while weighing an object.</p>"
+                        }
+                    ]
+                },
+                {
+                    name: "4. Reliability",
+                    type: "Accuracy",
+                    description: "<p>Reliability refers to the consistency of a measure. A reliable measure yields the same results on repeated trials. If the phenomenon being measured hasn't changed, a reliable measure should not change.</p>",
+                    example: "<p><strong>Examples:</strong></p><p>A reliable car starts every time you turn the key. A reliable friend shows up on time every time. If you step on a scale three times in a row and get 150lbs, 150.5lbs, and 149.8lbs, it is highly reliable.</p>",
+                    children: [
+                        {
+                            name: "Test-Retest Method",
+                            type: "Method",
+                            description: "<p>This method involves applying the exact same measure to the same group of people (or units) at two different points in time. If the measure is reliable, the results should be highly correlated.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Giving a group of students an IQ test on Monday and the exact same IQ test on Friday. If the scores are vastly different, the test is not reliable.</p>"
+                        },
+                        {
+                            name: "Alternative Form Method",
+                            type: "Method",
+                            description: "<p>This involves creating two different but equivalent versions of a measure (like two different exams covering the same material) and administering them to the same people at different times to check for consistency.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>A professor creates 'Exam A' and 'Exam B' with different questions but the same difficulty. If a student gets an A on both, the measurement of their knowledge is reliable.</p>"
+                        },
+                        {
+                            name: "Split-Halves Method",
+                            type: "Method",
+                            description: "<p>This method assesses reliability within a single test administration. The items on the test are divided into two halves (e.g., odd questions vs. even questions), and the scores on the two halves are compared.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>On a 100-question personality test, if a person scores as 'Introverted' on questions 1-50 but 'Extroverted' on questions 51-100, the test has low internal reliability.</p>"
+                        }
+                    ]
+                },
+                {
+                    name: "5. Validity",
+                    type: "Accuracy",
+                    description: "<p>Validity refers to the accuracy of a measure. Does it actually measure the concept it is supposed to measure? A measure can be reliable (consistent) without being valid (accurate), but it cannot be valid without being reliable.</p>",
+                    example: "<p><strong>Examples:</strong></p><p>If I measure your intelligence by measuring the circumference of your head with a tape measure, the result will be very reliable (consistent numbers every time), but it is not valid—head size does not measure intelligence.</p>",
+                    children: [
+                        {
+                            name: "Face Validity",
+                            type: "Type",
+                            description: "<p>Face validity is the most basic test: Does the measure <em>look</em> right? On the surface, does it appear to measure the concept in question?</p>",
+                            example: "<p><strong>Examples:</strong></p><p>A math test that asks you to solve equations has face validity. A math test that asks you about your favorite flavor of ice cream lacks face validity.</p>"
+                        },
+                        {
+                            name: "Content Validity",
+                            type: "Type",
+                            description: "<p>Content validity determines if the measure covers the full domain or scope of the concept. It ensures that no important aspect of the concept is left out.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>A final exam for a 'History of WWII' class lacks content validity if it only asks questions about the attack on Pearl Harbor and ignores the war in Europe, the atomic bomb, and the Holocaust.</p>"
+                        },
+                        {
+                            name: "Construct Validity",
+                            type: "Type",
+                            description: "<p>Construct validity evaluates whether the measure behaves in accordance with theoretical expectations. It is often tested by seeing if the measure correlates with other known measures (convergent) or does not correlate with unrelated measures (discriminant).</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Convergent: A new measure of 'Political Conservatism' should correlate with voting for conservative parties.</p><p>Discriminant: A measure of 'Mathematical Ability' should not be strongly correlated with 'Reading Speed'—they are different skills.</p>"
+                        }
+                    ]
+                },
+                {
+                    name: "6. Precision (Levels)",
+                    type: "Measurement Level",
+                    description: "<p>The level of measurement indicates the precision and mathematical properties of the data. As we move from Nominal to Ratio, the amount of information contained in the variable increases.</p>",
+                    example: "<p><strong>Examples:</strong></p><p>Researchers generally prefer higher levels of measurement (Interval/Ratio) because they allow for more sophisticated statistical analysis.</p>",
+                    children: [
+                        {
+                            name: "Nominal Level",
+                            type: "Level",
+                            description: "<p>This is the least precise level. Values represent different categories or classifications only. The numbers assigned (e.g., 1, 2, 3) are arbitrary labels; no category is 'more' or 'less' than another. They are simply different.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Measuring the predominant language spoken in a country: (1) Arabic, (2) French, (3) Portuguese. The number 2 is not 'greater' than 1; it just indicates a difference.</p><p>Apples, Oranges, Bananas. You can count them, but you can't rank them mathematically.</p>"
+                        },
+                        {
+                            name: "Ordinal Level",
+                            type: "Level",
+                            description: "<p>Ordinal measures allow for categorization plus ranking. We know that one value is 'more' or 'less' than another, but we do not know the specific distance (interval) between them.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Education level: 'Eighth grade or less,' 'Some high school,' 'High school graduate,' 'College degree.' We know college is 'more' education than high school, but we can't quantify the exact distance in the same way we can with years.</p><p>Finishing a race in 1st, 2nd, or 3rd place. The gap between 1st and 2nd might be 1 second, while the gap between 2nd and 3rd might be 10 seconds.</p>"
+                        },
+                        {
+                            name: "Interval Level",
+                            type: "Level",
+                            description: "<p>Interval measures have ordered categories where the distance between values is meaningful and constant. However, they lack a true zero point (zero is arbitrary).</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Years (1950, 1962, 1977). The time passed between 1950 and 1962 is 12 years. This interval is consistent. However, 'Year 0' does not mean 'no time existed.'</p><p>Temperature in Fahrenheit or Celsius. 0°F is not the absence of heat. Therefore, you cannot say 60° is 'twice as hot' as 30°.</p>"
+                        },
+                        {
+                            name: "Ratio Level",
+                            type: "Level",
+                            description: "<p>The most precise level. It includes order, equal intervals, and a meaningful zero point (which represents the total absence of the attribute). This allows for full mathematical comparison, including ratios.</p>",
+                            example: "<p><strong>Examples:</strong></p><p>Income in dollars. $0 means the complete absence of income. $100 is exactly twice as much as $50.</p><p>Height, weight, or age. A person who is 40 is exactly twice as old as a person who is 20.</p>"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // SETUP D3
+        // Use window size if container is elusive initially, but strictly bind to container
+        const container = document.getElementById('mindmap-container');
+        const width = container.clientWidth || window.innerWidth * 0.7;
+        const height = container.clientHeight || window.innerHeight;
+
+        const svg = d3.select("svg")
+            .attr("viewBox", [-width / 2, -height / 2, width, height])
+            .call(d3.zoom().on("zoom", (event) => {
+                g.attr("transform", event.transform);
+            }));
+
+        const g = svg.append("g");
+
+        let i = 0,
+            duration = 750,
+            root;
+
+        // Tree Layout - Horizontal
+        // nodeSize sets the spacing [height, width]
+        const treeMap = d3.tree().nodeSize([60, 250]); 
+
+        root = d3.hierarchy(treeData, function(d) { return d.children; });
+        root.x0 = 0;
+        root.y0 = 0;
+
+        // Collapse logic
+        function collapse(d) {
+            if(d.children) {
+                d._children = d.children;
+                d._children.forEach(collapse);
+                d.children = null;
+            }
+        }
+
+        // Initially collapse everything below the main numbered items
+        if(root.children) {
+            root.children.forEach(d => {
+                if(d.children) {
+                    d.children.forEach(collapse); // Collapse sub-children
+                }
+            });
+        }
+
+        update(root);
+
+        function update(source) {
+            // Assign layout x, y to descendants
+            const treeRoot = treeMap(root);
+            const nodes = treeRoot.descendants();
+            const links = treeRoot.links();
+
+            // Normalize for fixed-depth horizontal layout
+            nodes.forEach(function(d){ d.y = d.depth * 280}); 
+
+            // ****************** Nodes section ***************************
+
+            const node = g.selectAll('g.node')
+                .data(nodes, function(d) {return d.id || (d.id = ++i); });
+
+            const nodeEnter = node.enter().append('g')
+                .attr('class', 'node')
+                .attr("transform", function(d) {
+                    return "translate(" + source.y0 + "," + source.x0 + ")";
+                });
+
+            // Add Circle for the nodes
+            nodeEnter.append('circle')
+                .attr('class', 'node')
+                .attr('r', 1e-6)
+                .style("fill", function(d) {
+                    return d._children ? "#1a73e8" : "#fff"; // Blue if collapsed children exist
+                })
+                .on('click', clickCircle);
+
+            // Add labels for the nodes
+            nodeEnter.append('text')
+                .attr("dy", ".35em")
+                .attr("x", function(d) {
+                    return d.children || d._children ? -15 : 15;
+                })
+                .attr("text-anchor", function(d) {
+                    return d.children || d._children ? "end" : "start";
+                })
+                .text(function(d) { return d.data.name; })
+                .on('click', clickText);
+
+            // UPDATE
+            const nodeUpdate = nodeEnter.merge(node);
+
+            // Transition to the proper position for the node
+            nodeUpdate.transition()
+                .duration(duration)
+                .attr("transform", function(d) { 
+                    return "translate(" + d.y + "," + d.x + ")";
+                });
+
+            // Update the node attributes and style
+            nodeUpdate.select('circle.node')
+                .attr('r', 10) // Increased size slightly
+                .style("fill", function(d) {
+                    return d._children ? "#1a73e8" : "#fff";
+                });
+
+            // Remove any exiting nodes
+            const nodeExit = node.exit().transition()
+                .duration(duration)
+                .attr("transform", function(d) {
+                    return "translate(" + source.y + "," + source.x + ")";
+                })
+                .remove();
+
+            nodeExit.select('circle')
+                .attr('r', 1e-6);
+
+            nodeExit.select('text')
+                .style('fill-opacity', 1e-6);
+
+            // ****************** Links section ***************************
+
+            const link = g.selectAll('path.link')
+                .data(links, function(d) { return d.target.id; });
+
+            // Enter any new links at the parent's previous position.
+            // Insert before 'g' to keep lines behind nodes
+            const linkEnter = link.enter().insert('path', "g")
+                .attr("class", "link")
+                .attr('d', function(d){
+                    const o = {x: source.x0, y: source.y0}
+                    return diagonal(o, o)
+                });
+
+            const linkUpdate = linkEnter.merge(link);
+
+            linkUpdate.transition()
+                .duration(duration)
+                .attr('d', function(d){ return diagonal(d.source, d.target) });
+
+            const linkExit = link.exit().transition()
+                .duration(duration)
+                .attr('d', function(d) {
+                    const o = {x: source.x, y: source.y}
+                    return diagonal(o, o)
+                })
+                .remove();
+
+            // Store the old positions for transition.
+            nodes.forEach(function(d){
+                d.x0 = d.x;
+                d.y0 = d.y;
+            });
+
+            // Creates a curved (diagonal) path from parent to the child nodes
+            function diagonal(s, d) {
+                // For horizontal tree: swap x and y in path command
+                // s.x is vertical position, s.y is horizontal position
+                return `M ${s.y} ${s.x}
+                        C ${(s.y + d.y) / 2} ${s.x},
+                          ${(s.y + d.y) / 2} ${d.x},
+                          ${d.y} ${d.x}`;
+            }
+
+            // Click function to toggle children
+            function clickCircle(event, d) {
+                if (d.children) {
+                    d._children = d.children;
+                    d.children = null;
+                } else {
+                    d.children = d._children;
+                    d._children = null;
+                }
+                update(d);
+                updateInfoPanel(d.data);
+            }
+
+            // Click function for text to only update info
+            function clickText(event, d) {
+                updateInfoPanel(d.data);
+            }
+        }
+
+        // Info Panel Logic
+        function updateInfoPanel(data) {
+            const display = document.getElementById('content-display');
+            
+            // Generate HTML
+            display.innerHTML = `
+                <h2>${data.name}</h2>
+                <div class="explanation-text">${data.description || ''}</div>
+                ${data.example ? `<div class="example-section">${data.example}</div>` : ''}
+            `;
+        }
+    </script>
+</body>
+</html>
